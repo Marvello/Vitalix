@@ -4,13 +4,8 @@ buildscript {
         constraints {
             // AGP 9.5.3 (sdk-common, builder, bundletool, jetifier) still pulls versions with open
             // GHSA advisories onto the build classpath. Floor them; drop each once AGP ships it.
-            classpath(libs.buildcp.bcprov)
-            classpath(libs.buildcp.bcpkix)
-            classpath(libs.buildcp.bcutil)
-            classpath(libs.buildcp.jose4j)
-            classpath(libs.buildcp.jdom2)
-            classpath(libs.buildcp.commons.lang3)
-            classpath(libs.buildcp.guava)
+            // :app applies the same bundle to androidLintTool.
+            libs.bundles.buildcp.floors.get().forEach { classpath(it) }
         }
     }
 }

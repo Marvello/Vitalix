@@ -176,5 +176,8 @@ dependencies {
     constraints {
         // connect-client pulls guava 32.0.1 (GHSA deserialization advisory); drop once it ships >= 33.7.2.
         implementation(libs.guava)
+        // Lint's tool classpath (lint → sdk-common) pulls the same vulnerable versions as AGP;
+        // same floors as the root buildscript.
+        libs.bundles.buildcp.floors.get().forEach { add("androidLintTool", it) }
     }
 }
