@@ -21,7 +21,7 @@ json = "20260814"
 mockitoCore = "5.25.0"
 googleServices = "4.6.0"
 firebaseMessaging = "26.0.2"
-# Build-classpath floors (AGP 9.5.3 still pulls vulnerable versions; see root build.gradle.kts).
+# Build-tool floors (AGP 9.5.3 still pulls vulnerable versions; see the buildcp-floors bundle).
 bouncycastle = "1.87"
 jose4j = "0.9.7"
 jdom2 = "2.0.6.1"
@@ -51,7 +51,7 @@ guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 json = { group = "org.json", name = "json", version.ref = "json" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockitoCore" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
-# Build classpath only (constraints in root build.gradle.kts), never in the APK.
+# Build tooling only (buildscript + androidLintTool constraints), never in the APK.
 buildcp-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 buildcp-bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
 buildcp-bcutil = { group = "org.bouncycastle", name = "bcutil-jdk18on", version.ref = "bouncycastle" }
@@ -59,6 +59,10 @@ buildcp-jose4j = { group = "org.bitbucket.b_c", name = "jose4j", version.ref = "
 buildcp-jdom2 = { group = "org.jdom", name = "jdom2", version.ref = "jdom2" }
 buildcp-commons-lang3 = { group = "org.apache.commons", name = "commons-lang3", version.ref = "commonsLang3" }
 buildcp-guava = { group = "com.google.guava", name = "guava", version.ref = "guavaJre" }
+
+[bundles]
+# Floors for AGP's own tooling: root buildscript classpath and :app's androidLintTool.
+buildcp-floors = ["buildcp-bcprov", "buildcp-bcpkix", "buildcp-bcutil", "buildcp-jose4j", "buildcp-jdom2", "buildcp-commons-lang3", "buildcp-guava"]
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
