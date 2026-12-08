@@ -54,8 +54,8 @@
         <td><span class="badge badge-<%= inv.status %>"><%= inv.status %></span></td>
         <td>
           <% if (inv.status !== 'used') { %>
-            <button class="btn-sm" onclick="resendInvite(<%= inv.id %>)">Resend</button>
-            <button class="btn-sm btn-danger" onclick="revokeInvite(<%= inv.id %>)">Revoke</button>
+            <button class="btn-sm" data-action="resend" data-id="<%= inv.id %>">Resend</button>
+            <button class="btn-sm btn-danger" data-action="revoke" data-id="<%= inv.id %>">Revoke</button>
           <% } %>
         </td>
       </tr>
@@ -102,10 +102,10 @@
         <td><span class="badge badge-<%= isDisabled ? 'disabled' : 'active' %>"><%= isDisabled ? 'disabled' : 'active' %></span></td>
         <td>
           <% if (!isSelf) { %>
-            <button class="btn-sm" onclick="toggleRole(<%= u.id %>, '<%= u.role %>')">
+            <button class="btn-sm" data-action="role" data-id="<%= u.id %>" data-role="<%= u.role %>">
               Make <%= u.role === 'admin' ? 'user' : 'admin' %>
             </button>
-            <button class="btn-sm btn-danger" onclick="toggleDisable(<%= u.id %>, <%= !isDisabled %>)">
+            <button class="btn-sm btn-danger" data-action="disable" data-id="<%= u.id %>" data-disable="<%= !isDisabled %>">
               <%= isDisabled ? 'Enable' : 'Disable' %>
             </button>
           <% } %>
@@ -118,7 +118,19 @@
 </div>
 
 </div>
-<script>
+<script nonce="<%= cspNonce %>">
+// CSP allows no inline handlers: buttons carry data-action, one listener dispatches.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-action]');
+  if (!b) return;
+  const id = Number(b.dataset.id);
+  ({
+    resend: () => resendInvite(id),
+    revoke: () => revokeInvite(id),
+    role: () => toggleRole(id, b.dataset.role),
+    disable: () => toggleDisable(id, b.dataset.disable === 'true'),
+  })[b.dataset.action]?.();
+});
 function showMsg(text, ok) {
   var el = document.getElementById("msg");
   el.textContent = text;

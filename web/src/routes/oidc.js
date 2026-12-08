@@ -33,9 +33,9 @@ oidcRouter.get("/auth/oidc/callback", async (req, res) => {
     console.warn("[oidc] callback rejected:", err.message);
     return fail(res, "Authentik sign-in failed. Try again.");
   }
-  const { user, error } = await matchUser(claims, store.findUserByEmail);
+  const { user, error } = await matchUser(claims, store);
   if (error) {
-    console.warn(`[oidc] login refused email=${String(claims?.email)}: ${error}`);
+    console.warn(`[oidc] login refused email=${JSON.stringify(claims?.email)} sub=${JSON.stringify(claims?.sub)}: ${error}`);
     return fail(res, error);
   }
   setAuthCookies(res, signAccess({ id: user.id, role: user.role }), await store.issueRefresh(user.id));

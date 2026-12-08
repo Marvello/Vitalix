@@ -10,8 +10,17 @@ export async function createUser(email, passwordHash, role = "user") {
   return rows[0];
 }
 export async function findUserByEmail(email) {
-  const { rows } = await query("SELECT id, email, role, password_hash, disabled_at FROM users WHERE email = $1", [email]);
+  const { rows } = await query("SELECT id, email, role, password_hash, disabled_at, oidc_subject FROM users WHERE email = $1", [email]);
   return rows[0] || null;
+}
+export async function findUserByOidcSubject(subject) {
+  const { rows } = await query("SELECT id, email, role, disabled_at FROM users WHERE oidc_subject = $1", [subject]);
+  return rows[0] || null;
+}
+/** Binds only an unbound user; false if someone else's subject is already there (or a race). */
+export async function bindOidcSubject(userId, subject) {
+  const { rowCount } = await query("UPDATE users SET oidc_subject = $2 WHERE id = $1 AND oidc_subject IS NULL", [userId, subject]);
+  return rowCount === 1;
 }
 export async function findUserById(id) {
   const { rows } = await query("SELECT id, email, role FROM users WHERE id = $1", [id]);

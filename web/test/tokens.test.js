@@ -12,6 +12,11 @@ test("access token round-trips sub+role", () => {
   assert.equal(claims.role, "admin");
 });
 
+test("a JWT of another kind (OIDC flow cookie) is not an access token", async () => {
+  const { signFlow } = await import("../src/auth/oidc.js");
+  assert.equal(verifyAccess(signFlow({ verifier: "v", state: "s", nonce: "n" })), null);
+});
+
 test("tampered token rejected", () => {
   assert.equal(verifyAccess("not.a.jwt"), null);
 });

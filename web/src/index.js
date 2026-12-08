@@ -17,6 +17,7 @@ import { oidcEnabled } from "./auth/oidc.js";
 import { runPendingMigrations } from "./migrate.js";
 import { rateLimit } from "./rateLimit.js";
 import { sameOrigin } from "./sameOrigin.js";
+import { securityHeaders } from "./securityHeaders.js";
 import { errorHandler } from "./errorHandler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,6 +29,7 @@ app.set("trust proxy", process.env.TRUST_PROXY || "loopback, linklocal, uniquelo
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "../views"));
 app.locals.ssoEnabled = oidcEnabled; // login view shows "Sign in with Authentik"
+app.use(securityHeaders({ isProd: config.isProd })); // CSP nonce + framing/sniffing headers, static files too
 app.use(express.static(path.join(__dirname, "../public")));
 app.use(cookieParser());
 app.use(sameOrigin()); // D2: before body parsing and every router, so cross-site bodies are never parsed

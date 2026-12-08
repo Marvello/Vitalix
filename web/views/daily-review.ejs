@@ -136,7 +136,7 @@
       <span class="ai-badge">AI INSIGHTS</span>
       <h3>Health & Habit Recommendations</h3>
     </div>
-    <button id="btn-generate" onclick="generateRecommendation()" <%= canGenerate ? '' : 'disabled' %>>Generate Insights</button>
+    <button id="btn-generate" <%= canGenerate ? '' : 'disabled' %>>Generate Insights</button>
   </div>
 
   <div id="ai-content" class="ai-content">
@@ -145,8 +145,8 @@
 
   <%# Always rendered; hidden until a recommendation exists (Generate reveals it). %>
   <div class="thumbs" id="thumbs" data-value="<%= recommendation ? recommendation.feedback || 0 : 0 %>"<%- recommendation ? '' : ' hidden' %>>
-    <button type="button" id="thumb-up" aria-label="Helpful" title="Helpful" onclick="sendFeedback(1)">Helpful</button>
-    <button type="button" id="thumb-down" aria-label="Not helpful" title="Not helpful" onclick="sendFeedback(-1)">Not helpful</button>
+    <button type="button" id="thumb-up" aria-label="Helpful" title="Helpful" data-feedback="1">Helpful</button>
+    <button type="button" id="thumb-down" aria-label="Not helpful" title="Not helpful" data-feedback="-1">Not helpful</button>
   </div>
 
   <div class="disclaimer">
@@ -161,7 +161,10 @@
 </div>
 <% } %>
 
-<script>
+<script nonce="<%= cspNonce %>">
+// CSP allows no inline handlers.
+document.getElementById('btn-generate')?.addEventListener('click', () => generateRecommendation());
+document.querySelectorAll('[data-feedback]').forEach((b) => b.addEventListener('click', () => sendFeedback(Number(b.dataset.feedback))));
 function renderMd(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')

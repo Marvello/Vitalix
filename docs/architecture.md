@@ -285,9 +285,19 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
 
 - Invite-only signup. `npm run create-admin` bootstraps the first admin; admins
   invite by email (invite email carries a Zealot download link + QR).
-- Access JWT (`ACCESS_TTL`, default 14 d) + rotating refresh token (30 d, stored
+- Access JWT (`ACCESS_TTL`, default 1 h, `aud: access`; clients renew it with the refresh token) + rotating refresh token (30 d, stored
   hashed, revocable). The app sends `Authorization: Bearer`; the web uses
   `httpOnly`, `SameSite=Lax` cookies (`Secure` when `NODE_ENV=production`).
+- **Authentik SSO is bound to the IdP's `(iss, sub)`** (`users.oidc_subject` = `<iss>#<sub>`,
+  migration 025). An unbound user is matched once by verified email and bound then; afterwards
+  only the subject matches, and an email pointing at an account bound to another subject is
+  refused. SSO never creates accounts. To re-link a user: `UPDATE users SET oidc_subject = NULL WHERE email = …`.
+- **Revoking every session**: rotate `JWT_SECRET` (all access tokens and in-flight SSO flows die
+  within the hour) and `DELETE FROM refresh_tokens` (forces every browser and app to log in again).
+- **Security headers (`src/securityHeaders.js`, before static files and routers):** per-request
+  nonce CSP (`script-src 'nonce-…'` only — inline `<script>` tags take `nonce="<%= cspNonce %>"`,
+  no inline `on*=` handlers; `test/securityHeaders.test.js` enforces both across every view),
+  `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
 - **Same-origin check (`src/sameOrigin.js`, mounted before every router):** for POST/PUT/PATCH/DELETE
   and the export downloads (`GET /account/export*`), a request is refused with 403 (JSON on `/api`,
   plain `Forbidden` elsewhere) when `Sec-Fetch-Site: cross-site`, or when `Origin` is present and its

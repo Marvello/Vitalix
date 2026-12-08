@@ -3,7 +3,7 @@ services:
     container_name: vitalix-db
     image: postgres:18-alpine
     env_file: .env
-    ports: ["${DB_PORT:-5432}:5432"]
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
     volumes: ["vitalix_pgdata:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vitalix}"]
@@ -20,7 +20,7 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-vitalix}:${POSTGRES_PASSWORD:-vitalix}@vitalix-db:5432/${POSTGRES_DB:-vitalix}
       FIREBASE_SERVICE_ACCOUNT_PATH: /run/secrets/firebase-service-account.json
-    ports: ["${PORT:-3000}:${PORT:-3000}"]
+    ports: ["127.0.0.1:${PORT:-3000}:${PORT:-3000}"]
     volumes:
       - ${FIREBASE_SERVICE_ACCOUNT_FILE:-./firebase-service-account.json}:/run/secrets/firebase-service-account.json:ro
     depends_on:

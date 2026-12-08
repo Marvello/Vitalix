@@ -304,13 +304,13 @@ body.editing .edit-controls{display:inline}
       </form>
     <% } %>
     <% if (layoutMode === 'custom') { %>
-      <button id="toggle-edit-btn" onclick="toggleEditMode()">Edit layout</button>
+      <button id="toggle-edit-btn">Edit layout</button>
       <span class="edit-controls">
-        <button onclick="document.getElementById('chart-picker').classList.toggle('open')">+ Add Chart</button>
-        <br><a href="#" class="reset-link" onclick="fetch('/dashboard/layout',{method:'DELETE'}).then(()=>location.reload());return false">Reset to default</a>
+        <button class="add-chart-btn">+ Add Chart</button>
+        <br><a href="#" class="reset-link">Reset to default</a>
       </span>
     <% } else { %>
-      <button onclick="document.getElementById('chart-picker').classList.toggle('open')">+ Add Chart</button>
+      <button class="add-chart-btn">+ Add Chart</button>
     <% } %>
   </div>
 
@@ -348,7 +348,14 @@ body.editing .edit-controls{display:inline}
   </footer>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
+// CSP allows no inline handlers.
+document.getElementById('toggle-edit-btn')?.addEventListener('click', () => toggleEditMode());
+document.querySelectorAll('.add-chart-btn').forEach((b) => b.addEventListener('click', () => document.getElementById('chart-picker').classList.toggle('open')));
+document.querySelector('.reset-link')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  fetch('/dashboard/layout', { method: 'DELETE' }).then(() => location.reload());
+});
 function toggleEditMode() {
   var btn = document.getElementById('toggle-edit-btn');
   document.body.classList.toggle('editing');

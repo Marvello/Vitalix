@@ -1,4 +1,8 @@
 node_modules
-.env
-npm-debug.log
+# Any env file at any depth holds real keys; keep the example.
+**/.env*
+!.env.example
+*.log
+.git
+test
 firebase-service-account.json

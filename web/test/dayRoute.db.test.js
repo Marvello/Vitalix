@@ -30,7 +30,8 @@ describe("day page with journal entries", { skip: !testDb }, () => {
     app.locals.now = () => new Date("2026-11-03T18:30:00Z");
     app.set("view engine", "ejs");
     app.set("views", path.join(path.dirname(fileURLToPath(import.meta.url)), "../views"));
-    app.use(express.json()).use(cookieParser()).use(pagesRouter);
+    const { securityHeaders } = await import("../src/securityHeaders.js"); // views need res.locals.cspNonce, as in index.js
+    app.use(securityHeaders()).use(express.json()).use(cookieParser()).use(pagesRouter);
     server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
     base = `http://127.0.0.1:${server.address().port}`;
   });

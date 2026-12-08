@@ -23,12 +23,25 @@ export function readFlow(raw) {
   }
 }
 
-// Verified email → existing, enabled user. Returns { user } or { error } (message shown on /login).
-export async function matchUser(claims, findUserByEmail) {
-  if (claims?.email_verified !== true || typeof claims.email !== "string" || !claims.email.trim())
-    return { error: "Authentik did not provide a verified email." };
-  const user = await findUserByEmail(claims.email.trim().toLowerCase());
-  if (!user) return { error: "No Vitalix account for this Authentik user." };
+export const oidcSubjectKey = (claims) =>
+  typeof claims?.iss === "string" && typeof claims?.sub === "string" && claims.sub ? `${claims.iss}#${claims.sub}` : null;
+
+// IdP identity → existing, enabled user. Returns { user } or { error } (message shown on /login).
+// Bound to (iss, sub): a user already bound is found only by it; an unbound user is matched once by
+// verified email and bound then. An email alone never reaches an account bound to another subject.
+export async function matchUser(claims, store) {
+  const subject = oidcSubjectKey(claims);
+  if (!subject) return { error: "Authentik did not provide a subject." };
+  let user = await store.findUserByOidcSubject(subject);
+  if (!user) {
+    if (claims.email_verified !== true || typeof claims.email !== "string" || !claims.email.trim())
+      return { error: "Authentik did not provide a verified email." };
+    const byEmail = await store.findUserByEmail(claims.email.trim().toLowerCase());
+    if (!byEmail) return { error: "No Vitalix account for this Authentik user." };
+    if (byEmail.oidc_subject || !(await store.bindOidcSubject(byEmail.id, subject)))
+      return { error: "This Vitalix account is linked to a different Authentik user." };
+    user = byEmail;
+  }
   if (user.disabled_at) return { error: "Account disabled." };
   return { user };
 }

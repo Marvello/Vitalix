@@ -5,26 +5,56 @@ process.env.DATABASE_URL ??= "postgres://x";
 process.env.JWT_SECRET ??= "test-secret";
 const { matchUser, signFlow, readFlow } = await import("../src/auth/oidc.js");
 
-const users = new Map([
-  ["owner@example.com", { id: 1, role: "admin", disabled_at: null }],
-  ["gone@example.com", { id: 2, role: "user", disabled_at: "2026-10-01" }],
-]);
-const find = async (email) => users.get(email) ?? null;
+const ISS = "https://auth.example/application/o/vitalix/";
+// Fake store: users keyed by email, each may carry an oidc_subject.
+function fakeStore() {
+  const users = [
+    { id: 1, email: "owner@example.com", role: "admin", disabled_at: null, oidc_subject: null },
+    { id: 2, email: "gone@example.com", role: "user", disabled_at: "2026-10-01", oidc_subject: null },
+    { id: 3, email: "bound@example.com", role: "user", disabled_at: null, oidc_subject: `${ISS}#sub-3` },
+  ];
+  return {
+    users,
+    findUserByOidcSubject: async (s) => users.find((u) => u.oidc_subject === s) ?? null,
+    findUserByEmail: async (e) => users.find((u) => u.email === e) ?? null,
+    bindOidcSubject: async (id, s) => {
+      const u = users.find((x) => x.id === id && x.oidc_subject === null);
+      if (u) u.oidc_subject = s;
+      return Boolean(u);
+    },
+  };
+}
+const claims = (sub, email, extra = {}) => ({ iss: ISS, sub, email, email_verified: true, ...extra });
 
-test("a verified email of an enabled user signs in (trimmed, lower-cased)", async () => {
-  assert.deepEqual(await matchUser({ email: " Owner@Example.com ", email_verified: true }, find), {
-    user: { id: 1, role: "admin", disabled_at: null },
-  });
+test("first login: verified email of an enabled user signs in and binds (iss, sub)", async () => {
+  const store = fakeStore();
+  const { user } = await matchUser(claims("sub-1", " Owner@Example.com "), store);
+  assert.equal(user.id, 1);
+  assert.equal(store.users[0].oidc_subject, `${ISS}#sub-1`);
+});
+
+test("bound user is found by subject even after the IdP email changes", async () => {
+  const { user } = await matchUser(claims("sub-3", "renamed@example.com", { email_verified: false }), fakeStore());
+  assert.equal(user.id, 3);
+});
+
+test("an IdP user who sets their email to a bound account's email is refused", async () => {
+  const store = fakeStore();
+  const { error } = await matchUser(claims("attacker", "bound@example.com"), store);
+  assert.match(error, /linked to a different Authentik user/);
+  assert.equal(store.users[2].oidc_subject, `${ISS}#sub-3`);
 });
 
 test("SSO never creates accounts: unknown email is refused", async () => {
-  assert.match((await matchUser({ email: "new@example.com", email_verified: true }, find)).error, /No Vitalix account/);
+  assert.match((await matchUser(claims("new", "new@example.com"), fakeStore())).error, /No Vitalix account/);
 });
 
-test("disabled accounts and unverified/missing emails are refused", async () => {
-  assert.equal((await matchUser({ email: "gone@example.com", email_verified: true }, find)).error, "Account disabled.");
-  for (const claims of [{ email: "owner@example.com", email_verified: false }, { email: "owner@example.com" }, { email_verified: true }, undefined])
-    assert.match((await matchUser(claims, find)).error, /verified email/);
+test("disabled accounts, missing subject and unverified/missing emails are refused", async () => {
+  assert.equal((await matchUser(claims("sub-2", "gone@example.com"), fakeStore())).error, "Account disabled.");
+  for (const c of [claims("x", "owner@example.com", { email_verified: false }), claims("x", undefined), { iss: ISS, sub: "x" }])
+    assert.match((await matchUser(c, fakeStore())).error, /verified email/);
+  for (const c of [undefined, { email: "owner@example.com", email_verified: true }, claims("", "owner@example.com")])
+    assert.match((await matchUser(c, fakeStore())).error, /subject/);
 });
 
 test("flow cookie round-trips and rejects tampering or garbage", () => {

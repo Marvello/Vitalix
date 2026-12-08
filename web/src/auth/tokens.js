@@ -2,16 +2,20 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { config } from "../config.js";
 
+// Every JWT signed with JWT_SECRET carries its own audience (oidc.js: "oidc-flow"), so one kind
+// can never be replayed as another.
+const ACCESS_AUD = "access";
 export function signAccess(user) {
   return jwt.sign({ role: user.role }, config.jwtSecret, {
     subject: String(user.id),
     expiresIn: config.accessTtl,
     algorithm: "HS256",
+    audience: ACCESS_AUD,
   });
 }
 export function verifyAccess(token) {
   try {
-    const p = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] });
+    const p = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"], audience: ACCESS_AUD });
     return { sub: p.sub, role: p.role };
   } catch {
     return null;
