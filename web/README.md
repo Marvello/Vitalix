@@ -24,18 +24,18 @@ docker compose up             # app + Postgres, migrations run on start
 Without Docker (needs a running Postgres):
 
 ```bash
-npm ci
-npm run migrate up
-npm run create-admin
-npm start                     # :3000
-npm test
+pnpm install --frozen-lockfile
+pnpm migrate up
+pnpm create-admin
+pnpm start                     # :3000
+pnpm test
 ```
 
 The `*.db.test.js` files and the DB sections of a few others run against a real Postgres and are skipped unless `TEST_DATABASE_URL` is set:
 
 ```bash
 docker run -d --rm -e POSTGRES_PASSWORD=t -e POSTGRES_USER=t -p 55432:5432 postgres:18-alpine
-TEST_DATABASE_URL=postgres://t:t@127.0.0.1:55432/t npm test
+TEST_DATABASE_URL=postgres://t:t@127.0.0.1:55432/t pnpm test
 ```
 
 `TEST_DATABASE_URL` is only the admin connection: each DB test file creates its own `vitalix_test_<file>_<pid>` database (`test/helpers/testDb.js`), migrates it and drops it afterwards, so files run in parallel and nothing in the admin database is touched. A hard-killed run can leave a `vitalix_test_*` database behind; `DROP DATABASE <name> WITH (FORCE)` cleans it.

@@ -283,7 +283,7 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
 
 ### Auth
 
-- Invite-only signup. `npm run create-admin` bootstraps the first admin; admins
+- Invite-only signup. `pnpm create-admin` bootstraps the first admin; admins
   invite by email (invite email carries a Zealot download link + QR).
 - Access JWT (`ACCESS_TTL`, default 1 h, `aud: access`; clients renew it with the refresh token) + rotating refresh token (30 d, stored
   hashed, revocable). The app sends `Authorization: Bearer`; the web uses
@@ -418,7 +418,7 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
 
 ## 6. Testing
 
-- Web: `cd web && npm test` (node:test). `test/persist.db.test.js` runs against a
+- Web: `cd web && pnpm test` (node:test). `test/persist.db.test.js` runs against a
   throwaway Postgres when `TEST_DATABASE_URL` is set — see `web/README.md`.
 - Android: `cd android && ./gradlew testProductionDebugUnitTest` (JVM; HC behind
   `FakeRecordReader`). No instrumented tests yet.

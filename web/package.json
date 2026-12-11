@@ -25,5 +25,6 @@
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

@@ -61,11 +61,11 @@ Or without Docker (needs a running Postgres):
 
 ```bash
 cd web
-npm ci
-npm run migrate up
-npm run create-admin          # create your first account
-npm start                     # listens on :3000
-npm test                      # unit tests
+pnpm install --frozen-lockfile
+pnpm migrate up
+pnpm create-admin          # create your first account
+pnpm start                     # listens on :3000
+pnpm test                      # unit tests
 ```
 
 Point the Android app's server URL at `https://<your-host>/api/health` and paste the token from your account.

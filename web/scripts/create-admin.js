@@ -4,7 +4,7 @@ import { pool } from "../src/db.js";
 
 const [email, password] = process.argv.slice(2);
 if (!email || !password) {
-  console.error("Usage: npm run create-admin -- <email> <password>");
+  console.error("Usage: pnpm create-admin <email> <password>");
   process.exit(2);
 }
 try {

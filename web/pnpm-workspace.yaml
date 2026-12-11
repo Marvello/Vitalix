@@ -1,0 +1,6 @@
+# pnpm settings (pnpm >= 11 no longer reads the "pnpm" field of package.json).
+# pnpm 12 fails the install on any dependency build script not listed here.
+allowBuilds:
+  # npm ran both; keep it that way.
+  "@firebase/util": true
+  protobufjs: true
