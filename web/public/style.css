@@ -147,6 +147,14 @@ td.num, th.num { text-align: right; }
 /* ── Auth pages ── */
 .wrap-narrow input { display: block; width: 100%; margin: 8px 0; }
 .wrap-narrow button { width: 100%; margin: 8px 0; }
+.sso-link[aria-busy="true"] { color: var(--muted); cursor: progress; pointer-events: none; }
+.sso-link[aria-busy="true"]::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sso-link[aria-busy="true"]::before { animation: none; } }
 
 /* ── Empty state ── */
 .empty { color: var(--muted); padding: 24px 0; }
