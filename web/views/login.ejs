@@ -11,7 +11,7 @@
   <button type="submit">Log in</button>
 </form>
 <% if (ssoEnabled) { %><p><a id="sso" class="sso-link" href="/auth/oidc/start">Sign in with Authentik</a></p>
-<script>
+<script nonce="<%= cspNonce %>">
 (function () {
   var a = document.getElementById('sso'), label = a.textContent;
   a.addEventListener('click', function (e) {
