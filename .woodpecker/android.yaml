@@ -18,16 +18,18 @@ steps:
     environment:
       ANDROID_HOME: /opt/android-sdk
     commands:
-      # First run only: Android command-line tools (pinned + sha1-checked); AGP then fetches the platform/build-tools.
+      # First run only: Android command-line tools (pinned + sha1-checked), then accept the SDK licence.
+      # These tools replaced `sdkmanager --licenses` (now a no-op) with the `android` CLI, whose
+      # `sdk install` writes licenses/android-sdk-license; AGP then fetches the platform/build-tools it needs.
       - |
         set -eu
-        SDKM="$$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-        if [ ! -x "$$SDKM" ]; then
+        CLI="$$ANDROID_HOME/cmdline-tools/latest/bin/android"
+        if [ ! -x "$$CLI" ]; then
           apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
           curl -fsSLo /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
           echo "004febf4fc1c08a429c3a8bb9811ce5b48c69652  /tmp/clt.zip" | sha1sum -c -
           rm -rf /tmp/clt "$$ANDROID_HOME/cmdline-tools/latest" && unzip -q /tmp/clt.zip -d /tmp/clt
           mkdir -p "$$ANDROID_HOME/cmdline-tools" && mv /tmp/clt/cmdline-tools "$$ANDROID_HOME/cmdline-tools/latest"
         fi
-        yes | "$$SDKM" --licenses >/dev/null
+        [ -f "$$ANDROID_HOME/licenses/android-sdk-license" ] || "$$CLI" --no-metrics sdk --sdk="$$ANDROID_HOME" install platform-tools
       - cd android && ./gradlew --no-daemon testProductionDebugUnitTest assembleProductionDebug
