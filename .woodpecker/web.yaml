@@ -1,0 +1,52 @@
+# Woodpecker CI (tower, http://ci.turing.lan) — replaces .github/workflows/web.yml once green.
+# Unit tests on every push/PR touching web/; pushes to main and v* tags also publish the
+# multi-arch image ghcr.io/marvello/vitalix-web (same tags as before: latest, sha-<7>, X.Y.Z, X.Y).
+# Woodpecker substitutes ${VAR} itself; $$ escapes a literal $ for the shell.
+when:
+  - event: push
+    branch: main
+    path: { include: ["web/**", ".woodpecker/web.yaml"] }
+  - event: tag
+    ref: refs/tags/v*
+  - event: pull_request
+    path: { include: ["web/**", ".woodpecker/web.yaml"] }
+  - event: manual
+
+steps:
+  test:
+    image: node:24-alpine
+    directory: web
+    commands:
+      - corepack enable   # pnpm version from package.json "packageManager"
+      - pnpm install --frozen-lockfile
+      - pnpm test
+
+  image:
+    image: docker:cli
+    depends_on: [test]
+    when:
+      - event: [push, tag, manual]
+    volumes:
+      # Host docker: persistent build cache. Needs repo setting Trusted → Volumes.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      GHCR_TOKEN: { from_secret: ghcr_token }
+    commands:
+      - echo "$$GHCR_TOKEN" | docker login ghcr.io -u Marvello --password-stdin
+      # arm64 emulation on the host; idempotent, and the tower reboots nightly.
+      - docker run --privileged --rm tonistiigi/binfmt --install arm64 >/dev/null
+      - docker buildx inspect woodpecker >/dev/null 2>&1 || docker buildx create --name woodpecker --driver docker-container
+      - |
+        set -eu
+        IMG=ghcr.io/marvello/vitalix-web
+        TAGS="-t $$IMG:sha-${CI_COMMIT_SHA:0:7}"
+        if [ -n "${CI_COMMIT_TAG}" ]; then
+          V="$${CI_COMMIT_TAG#v}"
+          TAGS="$$TAGS -t $$IMG:$$V -t $$IMG:$${V%.*}"
+        elif [ "${CI_COMMIT_BRANCH}" = "${CI_REPO_DEFAULT_BRANCH}" ]; then
+          TAGS="$$TAGS -t $$IMG:latest"
+        fi
+        docker buildx build --builder woodpecker --platform linux/amd64,linux/arm64 \
+          --label org.opencontainers.image.source=${CI_REPO_URL} \
+          --label org.opencontainers.image.revision=${CI_COMMIT_SHA} \
+          $$TAGS --push web

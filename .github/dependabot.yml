@@ -4,12 +4,12 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: weekly, time: "09:00", timezone: Asia/Jakarta }  # tower CI is off 20:00–07:00
     groups:
       actions: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /web
-    schedule: { interval: weekly }
+    schedule: { interval: weekly, time: "09:00", timezone: Asia/Jakarta }  # tower CI is off 20:00–07:00
     ignore:
       # Stay on the Node 24 line; majors are a deliberate upgrade.
       - dependency-name: node

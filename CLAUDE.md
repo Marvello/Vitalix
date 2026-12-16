@@ -42,6 +42,8 @@ Run a single unit test class/method:
 ./gradlew testDebugUnitTest --tests "com.android.vitalix.SomeTest.someMethod"
 ```
 
+CI: Woodpecker on tower (`http://ci.turing.lan`, `.woodpecker/web.yaml` + `android.yaml`; pilot replacing `.github/workflows/` — those stay until it's green). Repo needs Woodpecker setting Trusted → Volumes (host docker socket, SDK/Gradle cache volumes) and secret `ghcr_token` (classic PAT, `write:packages`). Tower is off 20:00–07:00: pushes then don't build (re-run from the UI); Dependabot runs at 09:00 WIB. In `.woodpecker/*.yaml` commands `${VAR}` is Woodpecker's substitution — write `$$` for a shell `$`.
+
 Toolchain: Gradle 9.9, AGP 9.5 with built-in Kotlin (KGP pinned via the `kotlin` catalog version, declared `apply false` in the root build file), all via `android/gradle/libs.versions.toml`, `compileSdk 37` / `minSdk 30` / Java 11. Dependencies use `libs.*` aliases.
 
 ## Component boundaries (keep these strict)
