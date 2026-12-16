@@ -2,11 +2,6 @@
 # Pins block a silently re-pointed tag; these PRs are how updates still arrive.
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule: { interval: weekly, time: "09:00", timezone: Asia/Jakarta }  # tower CI is off 20:00–07:00
-    groups:
-      actions: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /web
     schedule: { interval: weekly, time: "09:00", timezone: Asia/Jakarta }  # tower CI is off 20:00–07:00

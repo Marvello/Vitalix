@@ -1,4 +1,4 @@
-# Woodpecker CI (tower, http://ci.turing.lan) — replaces .github/workflows/web.yml once green.
+# Woodpecker CI (tower, http://ci.turing.lan) — replaced .github/workflows/web.yml (2026-12-16).
 # Unit tests on every push/PR touching web/; pushes to main and v* tags also publish the
 # multi-arch image ghcr.io/marvello/vitalix-web (same tags as before: latest, sha-<7>, X.Y.Z, X.Y).
 # Woodpecker substitutes ${VAR} itself; $$ escapes a literal $ for the shell.

@@ -425,11 +425,11 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
   throwaway Postgres when `TEST_DATABASE_URL` is set — see `web/README.md`.
 - Android: `cd android && ./gradlew testProductionDebugUnitTest` (JVM; HC behind
   `FakeRecordReader`). No instrumented tests yet.
-- CI: `.github/workflows/web.yml` tests and publishes the web image on `main`.
-  `.github/workflows/android.yml` runs `testProductionDebugUnitTest` + `assembleProductionDebug`
+- CI: Woodpecker on tower (`http://ci.turing.lan`). `.woodpecker/web.yaml` tests and publishes the web image on `main`.
+  `.woodpecker/android.yaml` runs `testProductionDebugUnitTest` + `assembleProductionDebug`
   (Temurin 25, unsigned, no secrets; `google-services.json` is committed) on PRs and `main`
-  pushes touching `android/`. On `main` it also submits the resolved Gradle dependency graph
-  (`gradle/actions/dependency-submission`) so Dependabot alerts cover the app. Releases still go through fastlane.
+  pushes touching `android/`. The Gradle dependency-graph upload (Android Dependabot alerts) ran on
+  GitHub Actions and is not ported yet. Releases still go through fastlane.
 
 ## 7. Known debt
 

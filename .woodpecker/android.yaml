@@ -1,4 +1,4 @@
-# Woodpecker CI (tower) — replaces .github/workflows/android.yml once green.
+# Woodpecker CI (tower) — replaced .github/workflows/android.yml (2026-12-16).
 # Unit tests + debug build. No signing, no secrets; releases still go through fastlane.
 # SDK + Gradle caches live in named docker volumes (repo setting Trusted → Volumes).
 when:

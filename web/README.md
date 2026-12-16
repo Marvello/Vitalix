@@ -48,4 +48,4 @@ See `.env.example`. `JWT_SECRET` must be a long random string. If `SMTP_*` is un
 
 ## Deploy
 
-CI (`.github/workflows/web.yml`) tests every change and publishes a Docker image to `ghcr.io/<owner>/<repo>-web` on pushes to `main` and `v*` tags. Pull that image, supply the env vars, and run it against your Postgres.
+CI (Woodpecker, `.woodpecker/web.yaml`) tests every change and publishes a Docker image to `ghcr.io/<owner>/<repo>-web` on pushes to `main` and `v*` tags. Pull that image, supply the env vars, and run it against your Postgres.

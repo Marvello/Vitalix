@@ -72,13 +72,13 @@ Point the Android app's server URL at `https://<your-host>/api/health` and paste
 
 ### Deploy
 
-Pushes to `main` (and `v*` tags) run the tests and publish a Docker image to GitHub Container Registry via [`.github/workflows/web.yml`](.github/workflows/web.yml):
+Pushes to `main` (and `v*` tags) run the tests and publish a Docker image to GitHub Container Registry via Woodpecker CI ([`.woodpecker/web.yaml`](.woodpecker/web.yaml)):
 
 ```
 ghcr.io/<owner>/<repo>-web:latest
 ```
 
-Deploy that image anywhere that runs containers, supplying the same env vars as `.env.example` and a `DATABASE_URL` pointing at your Postgres. To publish, ensure GitHub Actions has package-write permission (Settings → Actions → General → Workflow permissions → *Read and write*).
+Deploy that image anywhere that runs containers, supplying the same env vars as `.env.example` and a `DATABASE_URL` pointing at your Postgres. Publishing uses the Woodpecker repo secret `ghcr_token` (classic PAT with `write:packages`).
 
 ## Configuration
 
