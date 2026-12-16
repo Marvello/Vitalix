@@ -6,6 +6,5 @@
 .worktrees/
 *.log
 **/build/
-graphify-out/
 node_modules/
 keystore/
