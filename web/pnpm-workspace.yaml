@@ -4,3 +4,7 @@ allowBuilds:
   # npm ran both; keep it that way.
   "@firebase/util": true
   protobufjs: true
+overrides:
+  # GHSA-mxfr-rg9v-vp3c, GHSA-pgmr-8h6h-x8vv: firebase-admin → faye-websocket pins websocket-driver
+  # 0.8.2. Drop once firebase-admin's tree resolves >= 0.8.3 on its own.
+  websocket-driver: ">=0.8.3"
