@@ -16,6 +16,10 @@ steps:
   test:
     image: node:24-alpine
     directory: web
+    volumes:
+      - woodpecker-pnpm-store:/pnpm-store   # pnpm package store, shared by every repo (Trusted → Volumes)
+    environment:
+      npm_config_store_dir: /pnpm-store/store
     commands:
       - corepack enable   # pnpm version from package.json "packageManager"
       - pnpm install --frozen-lockfile
