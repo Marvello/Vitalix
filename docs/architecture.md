@@ -316,7 +316,10 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
   PKCE + state + nonce (`openid-client`; the three ride in a 10-min JWT-signed `oidc_flow` cookie).
   The id_token's email must be `email_verified` and match an existing, enabled user —
   SSO never creates accounts. Success issues the normal access + refresh cookies. The Android
-  app is unchanged (email/password + Bearer).
+  app is unchanged (email/password + Bearer). Discovery is cached per process and fetched in the
+  background once the server listens (`warmOidc`, common-tech `startup-warmup.md`): never awaited, a
+  failure only logs and the first login retries. The login link shows "Redirecting to Authentik…"
+  until the browser leaves (common-tech `sso-loading-state.md`).
 - **Account deletion:** the password is re-verified with bcrypt (a dummy hash is compared when the
   row is missing, so timing doesn't differ). In one transaction the enabled admins are locked
   `FOR UPDATE`; the only enabled admin is refused (409); otherwise `DELETE FROM users` cascades to

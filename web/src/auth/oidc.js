@@ -11,6 +11,14 @@ let discovered;
 const oidcConfig = () => (discovered ??= client.discovery(new URL(issuer), clientId, clientSecret)
   .catch((err) => { discovered = undefined; throw err; })); // retry discovery on the next login
 
+// Startup warm-up (common-tech tech-standard/startup-warmup.md): fetch discovery once the server listens, so the
+// first SSO click doesn't wait on it. Never throws and is never awaited; a failure stays uncached (above), so the
+// first real login retries it.
+export function warmOidc(log = console) {
+  if (!oidcEnabled) return Promise.resolve();
+  return oidcConfig().then(() => {}, (err) => { log.warn(`[oidc] warm-up failed, first login retries: ${err.message}`); });
+}
+
 // PKCE verifier + state + nonce ride in a short-lived signed cookie between start and callback.
 export const FLOW_COOKIE = "oidc_flow";
 const FLOW_TTL_S = 600;

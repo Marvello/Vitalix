@@ -13,7 +13,7 @@ import { journalRouter } from "./routes/journal.js";
 import { accountRouter } from "./routes/account.js";
 import { fcmRouter } from "./routes/fcm.js";
 import { oidcRouter } from "./routes/oidc.js";
-import { oidcEnabled } from "./auth/oidc.js";
+import { oidcEnabled, warmOidc } from "./auth/oidc.js";
 import { runPendingMigrations } from "./migrate.js";
 import { rateLimit } from "./rateLimit.js";
 import { sameOrigin } from "./sameOrigin.js";
@@ -61,7 +61,10 @@ app.use(errorHandler); // must stay after all routers
 // starts. A migration failure aborts startup rather than serving a bad schema.
 async function start() {
   await runPendingMigrations();
-  app.listen(config.port, () => console.log(`vitalix receiver listening on :${config.port}`));
+  app.listen(config.port, () => {
+    console.log(`vitalix receiver listening on :${config.port}`);
+    void warmOidc(); // background: never delays or fails startup
+  });
 }
 start().catch((err) => {
   console.error("[startup] migration failed:", err.message);
