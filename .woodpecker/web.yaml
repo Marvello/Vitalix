@@ -54,3 +54,26 @@ steps:
           --label org.opencontainers.image.source=${CI_REPO_URL} \
           --label org.opencontainers.image.revision=${CI_COMMIT_SHA} \
           $$TAGS --push web
+
+  # Telegram alert on finish, pass or fail (global secrets telegram_token, telegram_chat_id, telegram_thread_id).
+  # $$ defers shell vars to runtime: CI_PIPELINE_STATUS is only known then, and the commit message stays data.
+  notify:
+    image: curlimages/curl
+    depends_on: [test, { name: image, optional: true }]   # image is skipped on PRs
+    when:
+      - status: [success, failure]
+    failure: ignore   # a Telegram outage must not fail the build
+    environment:
+      TG_TOKEN: { from_secret: telegram_token }
+      TG_CHAT: { from_secret: telegram_chat_id }
+      TG_THREAD: { from_secret: telegram_thread_id }
+    commands:
+      - |
+        [ "$$CI_PIPELINE_STATUS" = success ] && ICON="✅" || ICON="❌"
+        MSG=$$(printf '%s\n' "$$CI_COMMIT_MESSAGE" | head -n1)
+        curl -sS --fail-with-body "https://api.telegram.org/bot$$TG_TOKEN/sendMessage" \
+          --data-urlencode "chat_id=$$TG_CHAT" \
+          --data-urlencode "message_thread_id=$$TG_THREAD" \
+          --data-urlencode "text=$$ICON ${CI_REPO} · ${CI_WORKFLOW_NAME} #${CI_PIPELINE_NUMBER} $$CI_PIPELINE_STATUS
+        ${CI_COMMIT_BRANCH} ${CI_COMMIT_SHA:0:7}: $$MSG
+        ${CI_PIPELINE_URL}"
