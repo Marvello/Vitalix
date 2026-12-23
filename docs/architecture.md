@@ -213,6 +213,7 @@ Node 24, Express 5, `pg`, EJS. No ORM: all ingest SQL lives in `persist.js`.
 | `exportData.js`, `routes/account.js` | Streamed JSON/CSV export and account deletion (`/account`, `/api/account`) |
 | `journal.js`, `routes/journal.js` | `validateEntry` (pure) and the `/api/journal` routes |
 | `rateLimit.js` | In-memory fixed-window limiter (single replica only) |
+| `mcp.js` | Read-only MCP endpoint (`/mcp`, Streamable HTTP, stateless): `vx_` token auth, tool definitions over `stats.js` / `records.js` / `readiness.js` |
 
 ### Ingest (`persist`)
 
@@ -273,6 +274,9 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
 | GET | `/account/export-days.csv` | user | `health_days` as CSV (RFC 4180; text cells starting `= + - @` are prefixed with `'`). Same rate limit |
 | DELETE | `/api/account` | user | Body `{password}` → 204 and cookies cleared; 403 wrong password; 409 when the caller is the only enabled admin. 5/hour per user |
 | POST | `/account/delete` | user (web) | Form `{password, email}`; email must match the account (case-insensitive) → 400 otherwise; same checks as above; success redirects to `/login?deleted=1` |
+| POST | `/account/tokens` | user (web) | Form `{name}` (1-60 chars) → 201, page shows the new `vx_` MCP token once plus Claude Code / OpenCode snippets; max 20 active, 20/hour per user |
+| POST | `/account/tokens/:id/revoke` | user (web) | Revoke own MCP token → 303 `/account` |
+| POST, GET, DELETE | `/mcp` | `vx_` token | Read-only MCP (JSON-RPC, Streamable HTTP, JSON responses, no sessions). Tools: `get_profile`, `get_days`, `get_day`, `get_summary`, `get_exercises`, `get_records`, `get_insights`, `get_digest`, `get_journal`, all scoped to the token's user. Day ranges ≤ 366 days; `get_records` raw/minute ≤ 2 days, hour ≤ 31; GPS routes sent as a point count. Body ≤ 1 MB (own parser, mounted before the 25 MB one); 401 + `WWW-Authenticate: Bearer`; 20 failed tokens / 15 min per IP; 120 calls/min per token |
 | POST | `/api/fcm/register` | user | Store device push token |
 | GET | `/admin`; `/api/admin/users`, `/api/admin/invites…` | admin | Users (role, disable), invites (create, resend, revoke) |
 | POST | `/api/admin/run-sync-check` | `x-sync-token` | Hourly cron: push `no_sync` to users silent > 36 h (re-notify ≤ 1/24 h) |
@@ -293,6 +297,7 @@ paths read the user's zone from `req.user.timezone` (loaded by `requireAuth`);
   only the subject matches, and an email pointing at an account bound to another subject is
   refused. SSO never creates accounts. To re-link a user: `UPDATE users SET oidc_subject = NULL WHERE email = …`.
 - **Revoking every session**: rotate `JWT_SECRET` (all access tokens and in-flight SSO flows die
+- **MCP tokens (`api_tokens`, migration 026):** `vx_` + base64url(32 random bytes), only the sha256 stored, shown once. A token only reads (no write tools exist) and only its owner's rows. Refused when revoked or when the user is disabled; `last_used_at` written at most once a minute. `store.revokeAllTokens` (password reset, admin disable) revokes them with the refresh tokens. Cookies are never read on `/mcp`, so `sameOrigin`'s Bearer exemption holds.
   within the hour) and `DELETE FROM refresh_tokens` (forces every browser and app to log in again).
 - **Security headers (`src/securityHeaders.js`, before static files and routers):** per-request
   nonce CSP (`script-src 'nonce-…'` only — inline `<script>` tags take `nonce="<%= cspNonce %>"`,

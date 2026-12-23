@@ -31,6 +31,7 @@ source of truth; update this doc when they change.
 | 022 | `journal` | `journal_entries`: manual mood / symptom / medication / caffeine / alcohol / note per user, index `(user_id, day)` |
 | 023 | `records_hc_idx` | index `records (user_id, hc_id)` for deletions by Health Connect id |
 | 024 | `anomaly_alerts_pushed_at` | `anomaly_alerts.pushed_at` (claimed before the push, cleared if the send fails; NULL = retry next run; existing rows backfilled with `created_at`), `text` (push value, e.g. bp `sys/dia`) |
+| 026 | `api_tokens` | MCP personal access tokens: `user_id` FK (CASCADE), `name`, `token_hash` (sha256, unique), `last_used_at`, `revoked_at` |
 
 Account deletion (`DELETE /api/account`, `POST /account/delete`) is a single `DELETE FROM users`;
 every per-user table below references `users` with `ON DELETE CASCADE`
@@ -43,6 +44,7 @@ every per-user table below references `users` with `ON DELETE CASCADE`
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "has"
+    users ||--o{ api_tokens : "has"
     users ||--o{ password_resets : "has"
     users ||--o{ invites : "created_by"
     users ||--o{ syncs : "owns"
@@ -72,6 +74,16 @@ erDiagram
         timestamptz disabled_at "nullable; soft disable"
         timestamptz no_sync_notified_at "nullable"
         text timezone "nullable; IANA zone from the app"
+    }
+
+    api_tokens {
+        bigserial id PK
+        bigint user_id FK
+        text name
+        text token_hash "unique"
+        timestamptz last_used_at
+        timestamptz revoked_at
+        timestamptz created_at
     }
 
     refresh_tokens {
@@ -267,6 +279,10 @@ Same shape (built by the `tokenTable` helper): `user_id` FK (CASCADE),
 `token_hash` (indexed — tokens are stored hashed, never plaintext),
 `expires_at`, `created_at`. `refresh_tokens` adds `revoked_at`;
 `password_resets` adds `used_at`. Both are consumed by `src/auth/tokens.js`.
+
+### `api_tokens`
+
+Read-only MCP access tokens (`/mcp`). `user_id` FK (CASCADE), `name` (1-60), `token_hash` (sha256 of the `vx_…` plaintext, unique — plaintext never stored), `last_used_at`, `revoked_at` (kept for display), `created_at`. Not in the data export.
 
 ### `invites`
 Admin-issued signup invites. `token_hash` (indexed), target `email` + `role`,

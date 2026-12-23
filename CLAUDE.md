@@ -56,6 +56,8 @@ Sync windows always start at **local midnight** (`HealthConnectManager.windowSta
 
 This keeps the JSON builder and the settings↔`ExportConfig` mapping pure and unit-testable without a device. The webhook payload contract is in `docs/architecture.md` §3 — match it exactly (only user-enabled metrics appear; omitted, not null; aggregates use `MinMaxAvg`).
 
+The receiver also serves a **read-only MCP endpoint** (`web/src/mcp.js`, `/mcp`) for AI clients, authenticated by per-user `vx_` tokens (`api_tokens`, created on `/account`). Keep it read-only: no write tools, every query scoped to the token's `user_id`, cookies never read there.
+
 ## Data models
 
 `android/app/src/main/java/com/android/vitalix/models/HealthData.kt`: `DailyHealthData`, `ExerciseData`, `BodyMeasurementData`, `ExportConfig` (the `include*` metric flags + `daysBack`), and `MinMaxAvg`.

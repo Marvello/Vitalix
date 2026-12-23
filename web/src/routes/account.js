@@ -6,6 +6,8 @@ import { query, withTransaction } from "../db.js";
 import { rateLimit } from "../rateLimit.js";
 import { todayIn } from "../ai/recommendations.js";
 import { streamExport, healthDaysCsv } from "../exportData.js";
+import { newApiToken } from "../mcp.js";
+import { hashToken } from "../auth/tokens.js";
 
 export const accountRouter = Router();
 
@@ -45,17 +47,52 @@ accountRouter.delete("/api/account", requireAuth, deleteLimit, async (req, res) 
   res.sendStatus(204);
 });
 
-accountRouter.get("/account", requireAuth, async (req, res) => {
-  const { rows } = await query("SELECT email, role FROM users WHERE id = $1", [req.user.id]);
-  res.render("account", { email: rows[0].email, userRole: rows[0].role, error: null });
+const tokenLimit = rateLimit({ windowMs: HOUR, max: 20, key: byUser });
+const MAX_TOKENS = 20;
+
+/** Renders the account page; `extra` carries error / newToken for one response. */
+async function renderAccount(req, res, status = 200, extra = {}) {
+  const [{ rows }, { rows: tokens }] = await Promise.all([
+    query("SELECT email, role FROM users WHERE id = $1", [req.user.id]),
+    query(`SELECT id, name, created_at, last_used_at, revoked_at FROM api_tokens
+            WHERE user_id = $1 ORDER BY revoked_at IS NOT NULL, created_at DESC`, [req.user.id]),
+  ]);
+  const base = process.env.APP_BASE_URL || `${req.protocol}://${req.get("host")}`;
+  res.status(status).render("account", {
+    email: rows[0].email, userRole: rows[0].role, error: null, tokens,
+    mcpUrl: `${base.replace(/\/$/, "")}/mcp`, newToken: null, tokenError: null, ...extra,
+  });
+}
+
+accountRouter.get("/account", requireAuth, (req, res) => renderAccount(req, res));
+
+// MCP access tokens. The plaintext is shown once in this response and never stored.
+accountRouter.post("/account/tokens", requireAuth, tokenLimit, async (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  if (name.length < 1 || name.length > 60) return renderAccount(req, res, 400, { tokenError: "Name must be 1-60 characters." });
+  const { rows } = await query("SELECT count(*)::int AS n FROM api_tokens WHERE user_id = $1 AND revoked_at IS NULL", [req.user.id]);
+  if (rows[0].n >= MAX_TOKENS) return renderAccount(req, res, 409, { tokenError: `At most ${MAX_TOKENS} active tokens. Revoke one first.` });
+  const token = newApiToken();
+  await query("INSERT INTO api_tokens (user_id, name, token_hash) VALUES ($1, $2, $3)", [req.user.id, name, hashToken(token)]);
+  console.log(`[account] user ${req.user.id} created MCP token ${JSON.stringify(name)}`);
+  res.set("Cache-Control", "no-store");
+  renderAccount(req, res, 201, { newToken: token });
+});
+
+accountRouter.post("/account/tokens/:id/revoke", requireAuth, async (req, res) => {
+  if (/^\d{1,15}$/.test(req.params.id)) {
+    const { rowCount } = await query("UPDATE api_tokens SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
+      [req.params.id, req.user.id]);
+    if (rowCount) console.log(`[account] user ${req.user.id} revoked MCP token ${req.params.id}`);
+  }
+  res.redirect(303, "/account");
 });
 
 accountRouter.post("/account/delete", requireAuth, deleteLimit, async (req, res) => {
   const { password, email: typed } = req.body || {};
   const r = await deleteAccount(req.user.id, password, typeof typed === "string" ? typed : "");
   if (r.status !== 204) {
-    const { rows } = await query("SELECT email, role FROM users WHERE id = $1", [req.user.id]);
-    return res.status(r.status).render("account", { email: rows[0].email, userRole: rows[0].role, error: r.error });
+    return renderAccount(req, res, r.status, { error: r.error });
   }
   clearAuthCookies(res);
   res.redirect("/login?deleted=1");

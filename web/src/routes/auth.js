@@ -89,6 +89,6 @@ authRouter.post("/api/auth/reset", async (req, res) => {
   const userId = await store.consumeReset(token);
   if (!userId) return res.status(400).json({ error: "reset token invalid or expired" });
   await store.updatePassword(userId, await hash(password));
-  await store.revokeAllRefresh(userId);
+  await store.revokeAllTokens(userId);
   res.json({ ok: true });
 });

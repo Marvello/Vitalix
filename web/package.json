@@ -15,6 +15,7 @@
     "migrate:check": "node src/migrate.js --check"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "ejs": "^7.0.2",
@@ -24,7 +25,8 @@
     "nodemailer": "^10.6.1",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
   },
   "packageManager": "pnpm@12.29.0"
 }

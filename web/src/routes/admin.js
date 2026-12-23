@@ -100,7 +100,7 @@ adminRouter.patch("/api/admin/users/:id", requireAuth, requireAdmin, async (req,
   if (disabled !== undefined) {
     if (targetId === req.user.id) return res.status(400).json({ error: "Cannot disable yourself" });
     await store.setUserDisabled(targetId, !!disabled);
-    if (disabled) await store.revokeAllRefresh(targetId);
+    if (disabled) await store.revokeAllTokens(targetId);
   }
 
   res.json({ ok: true });

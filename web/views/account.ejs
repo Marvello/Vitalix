@@ -10,6 +10,41 @@
 <p><a href="/account/export.json">Download all data (JSON)</a></p>
 <p><a href="/account/export-days.csv">Download daily values (CSV)</a></p>
 
+<h3>AI access (MCP)</h3>
+<p>Lets an AI client (Claude Code, OpenCode) read your health data through the read-only MCP endpoint <code><%= mcpUrl %></code>. A token can read everything above and nothing else. Resetting your password revokes all tokens.</p>
+<% if (newToken) { %>
+<p><strong>New token, shown once.</strong> Copy it now:</p>
+<pre><%= newToken %></pre>
+<p>Claude Code:</p>
+<pre>claude mcp add --transport http vitalix <%= mcpUrl %> --header "Authorization: Bearer <%= newToken %>"</pre>
+<p>OpenCode (<code>opencode.json</code>):</p>
+<pre><%= JSON.stringify({ mcp: { vitalix: { type: "remote", url: mcpUrl, headers: { Authorization: "Bearer " + newToken } } } }, null, 2) %></pre>
+<% } %>
+<% if (tokenError) { %><p class="err"><%= tokenError %></p><% } %>
+<form method="post" action="/account/tokens">
+  <input name="name" placeholder="Token name, e.g. laptop Claude Code" maxlength="60" required>
+  <button type="submit">Create token</button>
+</form>
+<% if (tokens.length) { %>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Name</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+  <tbody>
+  <% tokens.forEach(function(t) { %>
+    <tr>
+      <td><%= t.name %></td>
+      <td><%= t.created_at.slice(0, 10) %></td>
+      <td><%= t.last_used_at ? t.last_used_at.slice(0, 16).replace("T", " ") : "never" %></td>
+      <td><% if (t.revoked_at) { %>revoked<% } else { %>
+        <form method="post" action="/account/tokens/<%= t.id %>/revoke"><button type="submit" class="btn-sm btn-danger">Revoke</button></form>
+      <% } %></td>
+    </tr>
+  <% }); %>
+  </tbody>
+</table>
+</div>
+<% } %>
+
 <h3>Delete account</h3>
 <p>Permanently deletes your account and all data above. This cannot be undone.</p>
 <% if (error) { %><p class="err"><%= error %></p><% } %>

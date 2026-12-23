@@ -91,8 +91,10 @@ export async function consumeInvite(raw) {
   );
   return rows[0] ?? null;
 }
-export async function revokeAllRefresh(userId) {
+/** Signs the user out everywhere: refresh tokens and MCP access tokens (password reset, disable). */
+export async function revokeAllTokens(userId) {
   await query("UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", [userId]);
+  await query("UPDATE api_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", [userId]);
 }
 
 export async function updatePassword(userId, passwordHash) {

@@ -13,6 +13,7 @@ import { journalRouter } from "./routes/journal.js";
 import { accountRouter } from "./routes/account.js";
 import { fcmRouter } from "./routes/fcm.js";
 import { oidcRouter } from "./routes/oidc.js";
+import { mcpRouter } from "./mcp.js";
 import { oidcEnabled, warmOidc } from "./auth/oidc.js";
 import { runPendingMigrations } from "./migrate.js";
 import { rateLimit } from "./rateLimit.js";
@@ -33,6 +34,7 @@ app.use(securityHeaders({ isProd: config.isProd })); // CSP nonce + framing/snif
 app.use(express.static(path.join(__dirname, "../public")));
 app.use(cookieParser());
 app.use(sameOrigin()); // D2: before body parsing and every router, so cross-site bodies are never parsed
+app.use(mcpRouter); // before the 25 MB JSON parser: /mcp parses its own body, capped at 1 MB
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ extended: false }));
 
