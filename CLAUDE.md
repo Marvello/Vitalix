@@ -42,7 +42,7 @@ Run a single unit test class/method:
 ./gradlew testDebugUnitTest --tests "com.android.vitalix.SomeTest.someMethod"
 ```
 
-Every Woodpecker workflow ends with a `notify` step: Telegram alert on pass or fail (global secrets `telegram_token`, `telegram_chat_id`, `telegram_thread_id`, limited to image `curlimages/curl`; `failure: ignore`, so a Telegram outage never fails a build).
+Every Woodpecker workflow ends with a `notify` step: Telegram alert on pass or fail (global secrets `telegram_token`, `telegram_chat_id`, `telegram_thread_id`; no image filter, which Woodpecker applies only to plugin steps; `failure: ignore`, so a Telegram outage never fails a build).
 
 CI: Woodpecker on tower (`http://ci.turing.lan`, `.woodpecker/web.yaml` + `android.yaml`; GitHub Actions removed 2026-12-16). Not yet ported: the Gradle dependency-graph upload that fed Android Dependabot alerts. Repo needs Woodpecker setting Trusted → Volumes (host docker socket, SDK/Gradle cache volumes) and secret `ghcr_token` (classic PAT, `write:packages`). Tower is off 20:00–07:00: pushes then don't build (re-run from the UI); Dependabot runs at 09:00 WIB. In `.woodpecker/*.yaml` commands `${VAR}` is Woodpecker's substitution — write `$$` for a shell `$`.
 

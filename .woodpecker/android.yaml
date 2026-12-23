@@ -34,7 +34,7 @@ steps:
         [ -f "$$ANDROID_HOME/licenses/android-sdk-license" ] || "$$CLI" --no-metrics sdk --sdk="$$ANDROID_HOME" install platform-tools
       - cd android && ./gradlew --no-daemon testProductionDebugUnitTest assembleProductionDebug
 
-  # Telegram alert on finish, pass or fail. Secrets are global, limited to image curlimages/curl.
+  # Telegram alert on finish, pass or fail (global secrets telegram_token, telegram_chat_id, telegram_thread_id).
   # $$ defers shell vars to runtime: CI_PIPELINE_STATUS is only known then, and the commit message stays data.
   notify:
     image: curlimages/curl

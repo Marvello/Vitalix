@@ -55,7 +55,7 @@ steps:
           --label org.opencontainers.image.revision=${CI_COMMIT_SHA} \
           $$TAGS --push web
 
-  # Telegram alert on finish, pass or fail. Secrets are global, limited to image curlimages/curl.
+  # Telegram alert on finish, pass or fail (global secrets telegram_token, telegram_chat_id, telegram_thread_id).
   # $$ defers shell vars to runtime: CI_PIPELINE_STATUS is only known then, and the commit message stays data.
   notify:
     image: curlimages/curl
