@@ -49,7 +49,7 @@ steps:
       - |
         [ "$$CI_PIPELINE_STATUS" = success ] && ICON="✅" || ICON="❌"
         MSG=$$(printf '%s\n' "$$CI_COMMIT_MESSAGE" | head -n1)
-        curl -fsS -o /dev/null "https://api.telegram.org/bot$$TG_TOKEN/sendMessage" \
+        curl -sS --fail-with-body "https://api.telegram.org/bot$$TG_TOKEN/sendMessage" \
           --data-urlencode "chat_id=$$TG_CHAT" \
           --data-urlencode "message_thread_id=$$TG_THREAD" \
           --data-urlencode "text=$$ICON ${CI_REPO} · ${CI_WORKFLOW_NAME} #${CI_PIPELINE_NUMBER} $$CI_PIPELINE_STATUS
