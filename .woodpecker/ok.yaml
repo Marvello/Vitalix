@@ -1,0 +1,26 @@
+# Runs only when every other workflow passed; notify.yaml reads the marker as the overall result.
+# A workflow that is killed or times out writes no result line, so counting lines could show a false pass.
+# `when` is the union of the other workflows' triggers: keep it in sync. Skipped by filter = optional.
+when:
+  - event: push
+    branch: main
+    path: &paths { include: ["web/**", "android/**", "docs/fixtures/**", ".woodpecker/web.yaml", ".woodpecker/android.yaml"] }
+  - event: tag
+    ref: refs/tags/v*
+  - event: pull_request
+    path: *paths
+  - event: manual
+
+depends_on:
+  - { name: web, optional: true }
+  - { name: android, optional: true }
+
+skip_clone: true
+
+steps:
+  ok:
+    image: busybox
+    volumes:
+      - woodpecker-notify:/results
+    commands:
+      - touch "/results/${CI_REPO_ID}-${CI_PIPELINE_NUMBER}-ok"

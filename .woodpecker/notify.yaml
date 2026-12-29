@@ -1,0 +1,40 @@
+# One Telegram alert per pipeline, after every workflow finished, pass or fail.
+# Global secrets telegram_token, telegram_chat_id, telegram_thread_id. A new workflow must be added to
+# depends_on here and in ok.yaml, and end with a `result` step.
+# $$ defers shell vars to runtime, so the commit message stays data.
+when:
+  - event: [push, tag, manual, pull_request]
+    status: [success, failure]
+
+depends_on:
+  - ok   # filtered out (nothing to run) = no alert
+  - { name: web, optional: true }
+  - { name: android, optional: true }
+
+skip_clone: true
+
+steps:
+  notify:
+    image: curlimages/curl
+    backend_options: { docker: { user: root } }   # no clone here, so the image's non-root user cannot create the workspace
+    failure: ignore   # a Telegram outage must not fail the build
+    volumes:
+      - woodpecker-notify:/results
+    environment:
+      TG_TOKEN: { from_secret: telegram_token }
+      TG_CHAT: { from_secret: telegram_chat_id }
+      TG_THREAD: { from_secret: telegram_thread_id }
+    commands:
+      - |
+        RUN="/results/${CI_REPO_ID}-${CI_PIPELINE_NUMBER}"
+        [ -e "$$RUN-ok" ] && HEAD="✅ ${CI_REPO} #${CI_PIPELINE_NUMBER} success" || HEAD="❌ ${CI_REPO} #${CI_PIPELINE_NUMBER} failure"
+        RESULTS=$$(cat "$$RUN".* 2>/dev/null) || RESULTS="no workflow reported a result"
+        rm -f "$$RUN-ok" "$$RUN".*
+        MSG=$$(printf '%s\n' "$$CI_COMMIT_MESSAGE" | head -n1)
+        curl -sS --fail-with-body "https://api.telegram.org/bot$$TG_TOKEN/sendMessage" \
+          --data-urlencode "chat_id=$$TG_CHAT" \
+          --data-urlencode "message_thread_id=$$TG_THREAD" \
+          --data-urlencode "text=$$HEAD
+        ${CI_COMMIT_BRANCH} ${CI_COMMIT_SHA:0:7}: $$MSG
+        $$RESULTS
+        ${CI_PIPELINE_URL}"
