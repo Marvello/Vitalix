@@ -60,15 +60,23 @@ def mobile_changelog(flavor)
   notes.empty? ? "- Maintenance build" : notes
 end
 
+# Before the bump, so a missing key or a failing test leaves version.properties alone.
+def preflight(flavor, channel_env)
+  missing = ["ZEALOT_ENDPOINT", "ZEALOT_TOKEN", channel_env].select { |key| ENV[key].to_s.empty? }
+  UI.user_error!("#{missing.join(", ")} not set (fastlane/.env)") unless missing.empty?
+  gradle(task: "test#{flavor.capitalize}DebugUnitTest")
+end
+
 platform :android do
   desc "Runs all the tests"
   lane :test do
     gradle(task: "test")
   end
 
-  desc "Submit a new Beta Build to Zealot. Bumps the beta version in version.properties (versionCode +1, versionName per bump:major|minor|patch, default patch), builds assembleBetaRelease, uploads to Zealot, then commits the version bump. Example: fastlane android beta bump:minor"
+  desc "Submit a new Beta Build to Zealot. Checks the Zealot keys, runs the unit tests, bumps the beta version in version.properties (versionCode +1, versionName per bump:major|minor|patch, default patch), builds assembleBetaRelease, uploads to Zealot, then commits the version bump. Example: fastlane android beta bump:minor"
   lane :beta do |options|
     bump_type = (options[:bump] || "patch").to_sym
+    preflight("beta", "ZEALOT_BETA_CHANNEL_KEY")
     v = bump_version("beta", type: bump_type)
 
     gradle(task: "clean assembleBetaRelease")
@@ -89,9 +97,10 @@ platform :android do
     )
   end
 
-  desc "Deploy a new production version to Zealot. Bumps the production version in version.properties (versionCode +1, versionName per bump:major|minor|patch, default patch), builds assembleProductionRelease, uploads to Zealot, then commits the version bump. Example: fastlane android production bump:major"
+  desc "Deploy a new production version to Zealot. Checks the Zealot keys, runs the unit tests, bumps the production version in version.properties (versionCode +1, versionName per bump:major|minor|patch, default patch), builds assembleProductionRelease, uploads to Zealot, then commits the version bump. Example: fastlane android production bump:major"
   lane :production do |options|
     bump_type = (options[:bump] || "patch").to_sym
+    preflight("production", "ZEALOT_PROD_CHANNEL_KEY")
     v = bump_version("production", type: bump_type)
 
     gradle(task: "clean assembleProductionRelease")
