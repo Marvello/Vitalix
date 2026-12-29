@@ -20,7 +20,6 @@ List of data that we export and store can be check on [Data Coverage](./docs/hea
 |------|------------|
 | `android/` | The **Vitalix** Android app (`com.android.vitalix`). Reads Health Connect, forwards JSON. |
 | `web/` | The **Vitalix receiver** — a self-hosted Node/Express + Postgres server that ingests, stores, and charts the data. |
-| `android/healthexport/` | Upstream reference clone. Read-only; not shipped. |
 | `docs/` | Architecture, database ERD, data coverage, branding — see [`docs/README.md`](docs/README.md). |
 
 ## The Android app (`android/`)
@@ -94,5 +93,3 @@ Deploy that image anywhere that runs containers, supplying the same env vars as 
 ## License
 
 [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, modify, and share for any **noncommercial** purpose. **Commercial use requires a separate paid license** - contact me@marvello.xyz to arrange one. See [`LICENSE`](LICENSE) for the full text.
-
-The upstream `android/healthexport/` clone is included for reference only and is not covered by this license.
