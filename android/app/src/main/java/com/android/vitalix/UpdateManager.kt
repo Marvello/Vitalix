@@ -211,7 +211,8 @@ class UpdateManager(private val context: Context) {
             val remoteCode = buildVersion.toIntOrNull() ?: 0
             if (remoteCode <= currentVersionCode) return null
 
-            val versionName = release.optString("version").ifBlank { buildVersion }
+            // "version" is Zealot's own upload counter, not the app's version name.
+            val versionName = release.optString("release_version").ifBlank { buildVersion }
             val changelog = release.optString("changelog", "")
 
             return UpdateInfo(

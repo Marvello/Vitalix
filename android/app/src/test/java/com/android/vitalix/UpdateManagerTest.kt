@@ -13,7 +13,8 @@ class UpdateManagerTest {
             {
                 "install_url": "https://zealot.example/download/42",
                 "build_version": "5",
-                "version": "1.2.0",
+                "version": 20,
+                "release_version": "1.2.0",
                 "changelog": "### Fixes\n- Fixed date display\n- Improved sync"
             }
         """)
@@ -33,7 +34,8 @@ class UpdateManagerTest {
                 "releases": [{
                     "install_url": "https://zealot.example/download/99",
                     "build_version": "7",
-                    "version": "2.0.0",
+                    "version": 20,
+                    "release_version": "2.0.0",
                     "changelog": "Big release"
                 }]
             }
@@ -50,7 +52,8 @@ class UpdateManagerTest {
             {
                 "install_url": "https://zealot.example/download/42",
                 "build_version": "3",
-                "version": "1.0.0",
+                "version": 20,
+                "release_version": "1.0.0",
                 "changelog": ""
             }
         """)
@@ -64,7 +67,8 @@ class UpdateManagerTest {
             {
                 "install_url": "",
                 "build_version": "5",
-                "version": "1.2.0",
+                "version": 20,
+                "release_version": "1.2.0",
                 "changelog": "stuff"
             }
         """)
