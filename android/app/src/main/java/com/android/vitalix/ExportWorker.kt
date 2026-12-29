@@ -102,7 +102,7 @@ class ExportWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
                             Result.failure()
                         }
                         e is ServerForwarder.HttpException && e.code in 400..499 -> Result.failure()
-                        else -> Result.retry()
+                        else -> retryOrGiveUp()
                     }
                 }
             )
@@ -111,9 +111,12 @@ class ExportWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             Result.failure()
         } catch (e: Exception) {
             log.finish(runId, SyncLog.Status.FAILED, message = e.message)
-            Result.retry()
+            retryOrGiveUp()
         }
     }
+
+    /** Three retries (15, 30, 60 min), then the next period starts over. Every failed run is in the sync log. */
+    private fun retryOrGiveUp(): Result = if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
 
     private fun appVersion(): String = try {
         applicationContext.packageManager
@@ -127,6 +130,8 @@ class ExportWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
 
         /** Fixed auto-sync cadence: every 4h = 6 runs/day. */
         const val INTERVAL_HOURS = 4
+
+        private const val MAX_RETRIES = 3
 
         fun schedule(context: Context) {
             val req = PeriodicWorkRequestBuilder<ExportWorker>(INTERVAL_HOURS.toLong(), TimeUnit.HOURS)
